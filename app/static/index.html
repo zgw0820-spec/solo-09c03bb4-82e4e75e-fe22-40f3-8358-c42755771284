@@ -46,14 +46,37 @@
   .reason { color:var(--err); }
   details summary { cursor:pointer; font-size:13px; color:var(--pri); }
   .smallbtn { margin:0; padding:4px 10px; font-size:12px; }
+  .entry-card { display:flex; align-items:center; justify-content:space-between;
+                gap:16px; flex-wrap:wrap; border-color:#b9cdf0;
+                background:linear-gradient(135deg,#f4f8ff,#fff); }
+  .entry-btn { display:inline-block; margin:0; padding:11px 20px; font-size:14px;
+               white-space:nowrap; background:#123b6e; color:#fff; text-decoration:none;
+               border-radius:6px; cursor:pointer; }
+  .entry-btn:hover { background:#1f5fbf; }
 </style>
 </head>
 <body>
 <header>
-  <h1>泵站振动预测模型 · 联合训练平台</h1>
-  <p>巡检样本留站，仅上报同结构权重；同站取最大修订号，至少两站方可发布，按样本数加权平均。</p>
+  <div style="max-width:1180px;margin:0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+    <div>
+      <h1>泵站振动预测模型 · 联合训练平台</h1>
+      <p>巡检样本留站，仅上报同结构权重；同站取最大修订号，至少两站方可发布，按样本数加权平均。</p>
+    </div>
+    <a href="/backcalc" style="color:#cfe2ff;font-size:13px;white-space:nowrap;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:7px 12px;">站端回算入口 →</a>
+  </div>
 </header>
 <main>
+  <section class="card full entry-card">
+    <div>
+      <h2 style="margin-bottom:6px">站端回算（巡检员本地预测） <span class="pill open">新入口</span></h2>
+      <p class="muted" style="margin:0">
+        选择与样例同格式的巡检 CSV，浏览器取当前轮起始权重，用四项特征逐行预测下一巡检周期振幅。
+        数据与预测不出站；权重取到后断网可算，每批保存、刷新可按原轮权重续算，完成后按原行序下载预测 CSV。
+      </p>
+    </div>
+    <a class="entry-btn" href="/backcalc">进入站端回算页 →</a>
+  </section>
+
   <section class="card">
     <h2>当前轮次 <span id="curPill" class="pill">—</span></h2>
     <div class="kv" id="curMeta"><span class="muted">加载中…</span></div>

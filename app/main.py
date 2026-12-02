@@ -26,6 +26,7 @@ WEIGHTS_DIR = Path(os.environ.get("FED_WEIGHTS_DIR", DATA_DIR / "weights"))
 MERGE_DELAY = float(os.environ.get("FED_MERGE_DELAY", "0"))
 
 STATIC_DIR = Path(__file__).parent / "static"
+BACKCALC_HTML = STATIC_DIR / "backcalc.html"
 
 
 def create_app(db_path: Path | str = DB_PATH,
@@ -161,6 +162,15 @@ def create_app(db_path: Path | str = DB_PATH,
     @app.get("/api/health")
     def health():
         return {"status": "ok", "current_round": store.current_round().round_no}
+
+    # ------------------------------------------------------------ 站端回算页
+    # 回算页是纯浏览器本地计算/存储的单页（static/backcalc.html + backcalc.js），
+    # 与联训网页同一服务、随 Docker Compose 一起启动；平台只提供权重下载接口。
+    @app.get("/backcalc")
+    def backcalc_page():
+        if not BACKCALC_HTML.exists():
+            raise HTTPException(500, detail="站端回算页文件缺失")
+        return FileResponse(BACKCALC_HTML, media_type="text/html; charset=utf-8")
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app

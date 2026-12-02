@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>站端回算 · 泵站振动预测</title>
+<style>
+  :root { --bd:#d9dee7; --bg:#f5f7fa; --ok:#1a7f4b; --warn:#b26a00; --err:#b3261e; --pri:#1f5fbf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+         background:var(--bg); color:#1c2430; }
+  header { background:#123b6e; color:#fff; padding:16px 24px; }
+  .headrow { max-width:1180px; margin:0 auto; display:flex; align-items:flex-start;
+             justify-content:space-between; gap:16px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:6px 0 0; font-size:13px; opacity:.88; line-height:1.7; max-width:860px; }
+  .backlink { color:#cfe2ff; font-size:13px; white-space:nowrap; text-decoration:none;
+              border:1px solid rgba(255,255,255,.35); border-radius:6px; padding:7px 12px; }
+  .backlink:hover { background:rgba(255,255,255,.12); }
+  main { max-width:1180px; margin:20px auto; padding:0 16px; display:grid;
+         grid-template-columns:1fr 1fr; gap:16px; }
+  .card { background:#fff; border:1px solid var(--bd); border-radius:10px; padding:16px; }
+  .card.full { grid-column:1 / -1; }
+  h2 { font-size:15px; margin:0 0 12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { border-bottom:1px solid var(--bd); padding:7px 8px; text-align:left; vertical-align:top; }
+  th { color:#5a6b82; font-weight:600; white-space:nowrap; }
+  td.mono, .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; }
+  td.pred { color:var(--pri); font-weight:600; }
+  button { margin-top:12px; padding:8px 16px; border:0; border-radius:6px;
+           background:var(--pri); color:#fff; font-size:13px; cursor:pointer; }
+  button.secondary { background:#eef2f7; color:#1c2430; border:1px solid var(--bd); }
+  button.danger { background:var(--err); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.smallbtn { margin:0; padding:4px 10px; font-size:12px; }
+  button.danger-ghost { background:#fff; color:var(--err); border:1px solid #e6b8b5; margin-left:6px; }
+  .bigbtn { font-size:15px; padding:12px 22px; }
+  input[type=number], select { padding:6px 9px; border:1px solid var(--bd); border-radius:6px; font-size:13px; }
+  .muted { color:#8a94a6; font-size:12px; line-height:1.7; }
+  .kv { display:grid; grid-template-columns:130px 1fr; gap:6px 10px; font-size:13px; align-items:start; }
+  .kv b { color:#5a6b82; font-weight:600; }
+  .pill { font-size:12px; font-weight:400; padding:2px 8px; border-radius:99px;
+          background:#eef2f7; color:#5a6b82; }
+  .pill.ok { background:#e9f7ef; color:var(--ok); }
+  .pill.err { background:#fdecea; color:var(--err); }
+  .pill.warn { background:#fff4e0; color:var(--warn); }
+  .pill.run { background:#e3f0ff; color:var(--pri); }
+  .badge-warn { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:99px;
+                background:#fff4e0; color:var(--warn); font-size:12px; font-weight:400; }
+  .tag-ok { color:var(--ok); font-weight:600; }
+  .tag-warn { color:var(--warn); font-weight:600; }
+  .statusbar { display:flex; align-items:center; gap:22px; flex-wrap:wrap; font-size:13px; }
+  .statusbar .spacer { flex:1; }
+  .progress { height:12px; background:#eef2f7; border-radius:99px; overflow:hidden; margin:10px 0 6px; }
+  .progress > div { height:100%; background:linear-gradient(90deg,#1f5fbf,#3b82f6);
+                    border-radius:99px; transition:width .25s ease; }
+  .mini-progress { display:inline-block; width:110px; height:8px; background:#eef2f7;
+                   border-radius:99px; overflow:hidden; vertical-align:middle; margin-right:8px; }
+  .mini-progress > div { height:100%; background:var(--ok); }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .controls button { margin-top:0; }
+  .banner { border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.7; margin-top:10px; }
+  .banner.err { background:#fdecea; border:1px solid #f3c2be; color:#7a1d18; }
+  .banner.info { background:#e3f0ff; border:1px solid #c2d8f5; color:#174a8c; }
+  .banner ul { margin:6px 0 0; padding-left:20px; }
+  .filemeta { margin-top:10px; font-size:13px; line-height:1.8; }
+  .drill { margin-top:14px; border-top:1px dashed var(--bd); padding-top:10px; }
+  .drill summary { cursor:pointer; font-size:13px; color:var(--warn); }
+  .drill-row { display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:10px 0 4px; font-size:13px; }
+  .drill-row label { display:flex; align-items:center; gap:6px; }
+  .tablewrap { overflow-x:auto; max-height:520px; overflow-y:auto; border:1px solid var(--bd); border-radius:8px; }
+  .tablewrap table { margin:0; }
+  .tablewrap thead th { position:sticky; top:0; background:#f0f3f8; z-index:1; }
+  .actions { white-space:nowrap; }
+  #toast { position:fixed; right:20px; bottom:20px; max-width:460px; display:flex;
+           flex-direction:column; gap:8px; z-index:10; }
+  .toast { padding:10px 14px; border-radius:8px; font-size:13px; color:#fff;
+           box-shadow:0 4px 14px rgba(0,0,0,.18); white-space:pre-wrap; }
+  .toast.ok { background:var(--ok); } .toast.err { background:var(--err); }
+  .toast.warn { background:var(--warn); } .toast.info { background:var(--pri); }
+  .foot { max-width:1180px; margin:8px auto 28px; padding:0 16px; color:#8a94a6; font-size:12px; line-height:1.7; }
+  a.plainlink { color:var(--pri); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="headrow">
+    <div>
+      <h1>站端回算入口 · 下一巡检周期振幅预测</h1>
+      <p>巡检员选择一份与样例同格式的 CSV，浏览器取平台当前轮的起始权重，用表中四项特征
+        （振动有效值 / 振动峰值 / 转速 / 轴承温度）逐行预测下一巡检周期振幅。
+        <b>巡检数据与预测值都留在本站浏览器</b>，权重取到后已打开的网页断网也能接着算；
+        每批保存成功才推进进度，保存失败会提示并保留此前结果；刷新重开后可按内容哈希校验重选原文件、
+        用原轮权重从已保存位置续算，即使平台已换轮。</p>
+    </div>
+    <a class="backlink" href="/">← 返回联训网页</a>
+  </div>
+</header>
+
+<main>
+  <section class="card full statusbar">
+    <div><span class="muted">平台当前轮：</span><b id="platformRound">查询中…</b></div>
+    <div><span class="muted">本页回算所用轮次：</span><b id="usedRound">未开始</b></div>
+    <div><span class="muted">本机存储：</span><b id="storageKind">检测中…</b></div>
+    <div class="spacer"></div>
+    <button type="button" class="secondary smallbtn" id="btnHealth">刷新平台状态/权重</button>
+  </section>
+
+  <section class="card">
+    <h2>① 取当前轮起始权重 <span class="pill" id="weightPill">未获取</span></h2>
+    <div class="kv">
+      <b>权重轮次</b><span id="wRound" class="mono">—</span>
+      <b>结构标识</b><span id="wStruct" class="mono">—</span>
+      <b>W（4 项系数）</b><span id="wW" class="mono">—</span>
+      <b>偏置 b</b><span id="wB" class="mono">—</span>
+      <b>获取时间</b><span id="wTime" class="mono">—</span>
+    </div>
+    <p style="margin-bottom:0">
+      <button type="button" class="secondary" id="btnRefreshWeights">重新获取当前轮权重 (.npz)</button>
+      <a class="plainlink" href="/api/rounds/current/weights" target="_blank" rel="noopener">直接下载 .npz</a>
+    </p>
+    <p class="muted" style="margin-bottom:0">新回算使用平台当前开放轮的起始权重；续算已保存任务时，
+      一律使用该任务保存下来的原轮权重——平台之后换轮不影响续算结果。</p>
+  </section>
+
+  <section class="card">
+    <h2>② 选择巡检 CSV（与 examples/data 样例同格式）</h2>
+    <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+    <button type="button" class="bigbtn" id="btnPick">选择 CSV 文件</button>
+    <p class="muted">必需列：<span class="mono">vibration_rms, vibration_peak, rpm, bearing_temp</span>；
+      样例中的 <span class="mono">y_next</span> 列（历史实测振幅）会被忽略。文件仅在本机读取，不会上传。</p>
+    <div id="fileInfo"></div>
+    <div id="conflictBox" class="banner err" hidden></div>
+    <div id="resumeHint" class="banner info" hidden></div>
+  </section>
+
+  <section class="card full">
+    <h2>③ 逐行回算 · 分批保存进度 <span class="pill" id="runPill">待开始</span></h2>
+    <div class="kv" id="sessionMeta">
+      <span class="muted">选择文件后，这里显示所用轮次、文件身份（SHA-256）与已保存进度。</span>
+    </div>
+    <div class="progress" aria-label="保存进度"><div id="progressBar" style="width:0%"></div></div>
+    <p id="progressText" class="mono" style="margin:4px 0 0">已保存 0 / 0 行</p>
+    <div id="saveError" class="banner err" hidden></div>
+    <div class="controls" style="margin-top:12px">
+      <button type="button" id="btnStart" disabled>开始回算</button>
+      <button type="button" class="secondary" id="btnPause" disabled>暂停（批间生效）</button>
+      <button type="button" class="secondary" id="btnRetry" hidden>重试保存本批</button>
+      <button type="button" id="btnDownload" disabled>下载预测 CSV（原行序）</button>
+    </div>
+    <details class="drill">
+      <summary>演练工具：模拟本地分批保存失败（交付自测/演示用，不影响真实存储）</summary>
+      <div class="drill-row">
+        <label>故障规则
+          <select id="faultMode">
+            <option value="off">关闭</option>
+            <option value="once">下一批保存失败一次（自动复位）</option>
+            <option value="batch">指定批次失败（批次号从 0 起）</option>
+          </select>
+        </label>
+        <label>批次号 <input id="faultBatch" type="number" min="0" value="2"></label>
+      </div>
+      <p class="muted" style="margin-bottom:0">
+        故障在写入 IndexedDB 之前抛出：该批不会写入，进度停在上一批成功保存的位置，
+        已保存的结果与进度保留；点「重试保存本批」或刷新后重选原文件即可续算。
+        也可用 URL 参数预置：<span class="mono">/backcalc?faultOnce=1</span>、
+        <span class="mono">/backcalc?faultBatch=2</span>。</p>
+    </details>
+  </section>
+
+  <section class="card full">
+    <h2>④ 本机已保存的回算任务（刷新 / 重开网页后从这里续算）</h2>
+    <div id="resumeList"></div>
+  </section>
+
+  <section class="card full">
+    <h2>⑤ 预测结果预览（按原行序；完整结果以下载的 CSV 为准）</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>原行号</th><th>vibration_rms</th><th>vibration_peak</th>
+          <th>rpm</th><th>bearing_temp</th><th>predicted_y_next</th>
+        </tr></thead>
+        <tbody id="resultBody">
+          <tr><td colspan="6" class="muted">尚无已保存的预测结果。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" id="resultNote"></p>
+  </section>
+</main>
+
+<div id="toast"></div>
+<p class="foot">
+  本回算页由联训平台同一 FastAPI 服务提供（Docker Compose 的 <span class="mono">fed-platform</span> 服务，
+  <span class="mono">/backcalc</span>）。平台只下发权重；CSV 内容、预测值与进度均保存在巡检员浏览器的
+  IndexedDB 中，不上传服务器。清理浏览器站点数据会删除本机回算记录。
+</p>
+
+<script type="module" src="/backcalc.js"></script>
+</body>
+</html>
